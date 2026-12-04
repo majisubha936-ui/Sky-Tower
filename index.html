@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SKY TOWER</title>
+<style>
+:root{color-scheme:dark;--bg:#070a1c;--text:#f5f1ff;--muted:#9a97c4;--gold:#ffc94a;--coral:#ff6b8a;--cyan:#4ad8ff;--panel:rgba(14,12,38,.78)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#bg{position:fixed;inset:0;background:#05040f;z-index:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:1}
+
+/* ===== Premium HUD ===== */
+#hud{
+  position:fixed;
+  top:calc(env(safe-area-inset-top,0px) + 12px);
+  left:50%;
+  transform:translateX(-50%);
+  z-index:5;
+  pointer-events:none;
+  width:min(340px, calc(100% - 24px));
+}
+.hudBox{
+  background:linear-gradient(160deg, rgba(30,26,70,.85), rgba(12,10,34,.92));
+  border:1px solid rgba(74,216,255,.3);
+  border-radius:20px;
+  padding:14px 20px 12px;
+  box-shadow:
+    0 12px 40px rgba(0,0,0,.5),
+    0 0 0 1px rgba(255,255,255,.04) inset,
+    0 1px 0 rgba(255,255,255,.08) inset;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  position:relative;
+  overflow:hidden;
+}
+.hudBox::before{
+  content:"";
+  position:absolute;inset:0;
+  background:linear-gradient(120deg, transparent 30%, rgba(74,216,255,.08) 50%, transparent 70%);
+  pointer-events:none;
+}
+.hudTitle{
+  text-align:center;
+  font-size:12px;
+  letter-spacing:6px;
+  font-weight:800;
+  background:linear-gradient(90deg,var(--cyan),var(--gold),var(--coral));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  margin-bottom:8px;
+}
+.hudRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.hudCol{flex:1;text-align:center}
+.hudLabel{
+  font-size:10px;letter-spacing:2px;font-weight:700;color:var(--muted);
+  margin-bottom:2px;
+}
+#score{
+  font-size:42px;font-weight:900;line-height:1;
+  background:linear-gradient(180deg,#fff, var(--cyan));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 30px rgba(74,216,255,.4);
+  font-variant-numeric:tabular-nums;
+}
+#best{
+  font-size:22px;font-weight:800;line-height:1;
+  color:var(--gold);
+  font-variant-numeric:tabular-nums;
+}
+.divider{width:1px;height:34px;background:linear-gradient(180deg,transparent,rgba(74,216,255,.4),transparent)}
+#sub{
+  margin-top:8px;height:20px;text-align:center;
+  color:var(--gold);font-weight:800;font-size:15px;
+  letter-spacing:1px;
+  text-shadow:0 2px 14px rgba(255,201,74,.6);
+}
+
+/* ===== Menu ===== */
+#menu{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,3,16,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card{
+  width:min(420px,100%);
+  background:linear-gradient(160deg, rgba(30,26,70,.9), rgba(10,8,28,.95));
+  border:1px solid rgba(74,216,255,.3);
+  border-radius:26px;padding:28px 22px;text-align:center;
+  box-shadow:0 20px 70px rgba(74,216,255,.18), inset 0 1px 0 rgba(255,255,255,.08);
+}
+h1{margin:0;font-size:40px;letter-spacing:3px;font-weight:900;background:linear-gradient(120deg,var(--cyan),var(--gold),var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{font-size:11px;letter-spacing:6px;color:var(--muted);font-weight:700;margin-top:2px}
+p{margin:14px 0 6px;color:var(--muted);font-size:14px;line-height:1.6}
+p b{color:var(--gold)}
+button{display:block;width:100%;margin:14px 0 0;padding:16px;border:0;border-radius:18px;font:800 19px inherit;font-family:inherit;letter-spacing:1px;color:#0a0618;background:linear-gradient(100deg,var(--cyan),var(--gold));cursor:pointer;box-shadow:0 8px 28px rgba(74,216,255,.35);transition:transform .08s}
+button:active{transform:scale(.97)}
+button.sec{background:rgba(255,255,255,.07);color:var(--text);font-size:14px;font-weight:700;padding:12px;box-shadow:none;border:1px solid rgba(255,255,255,.14);margin-top:10px}
+#over{margin:12px 0 0;color:var(--coral);font-weight:800;font-size:17px;min-height:22px}
+.hint{font-size:11px;color:var(--muted);opacity:.7;margin-top:14px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="hudBox">
+    <div class="hudTitle">SKY TOWER</div>
+    <div class="hudRow">
+      <div class="hudCol">
+        <div class="hudLabel">FLOORS</div>
+        <div id="score">0</div>
+      </div>
+      <div class="divider"></div>
+      <div class="hudCol">
+        <div class="hudLabel">BEST</div>
+        <div id="best">0</div>
+      </div>
+    </div>
+    <div id="sub"></div>
+  </div>
+</div>
+
+<div id="menu"><div class="card">
+  <h1>SKY TOWER</h1>
+  <div class="tag">REACH THE SKY</div>
+  <p>Blocks slide back and forth. <b>Tap</b> (or press Space) at the right moment to stack them.<br>Anything hanging over the edge gets sliced off. Miss the tower and it's game over.</p>
+  <p>✨ <b>3 perfect drops in a row</b> and the tower auto-aligns — every block snaps straight!</p>
+  <div id="over"></div>
+  <button id="play">▶ START GAME</button>
+  <button class="sec" id="mute">🔊 Sound: On</button>
+  <div class="hint">TAP ANYWHERE TO DROP</div>
+</div></div>
+
+<script>
+const CFG = {
+  baseWidth: () => Math.min(230, innerWidth * .55),
+  speed: (n) => Math.min(130 + n * 7, 420) * (innerWidth < 500 ? .9 : 1),
+  blockHeight: 30,
+  depth: 12,
+  perfectTolerance: 6,
+  comboToGrow: 4,
+  growAmount: 10,
+  perfectStreakForAlign: 3
+};
+
+const $=id=>document.getElementById(id);
+const cv=$("c"), ctx=cv.getContext("2d");
+let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+// ---- Ambient music ----
+let ac, sfxOn=true, musicOn=true, musicGain, musicTimer;
+function initAudio(){
+  if(ac) return;
+  try{
+    ac = new (window.AudioContext||window.webkitAudioContext)();
+    musicGain = ac.createGain(); musicGain.gain.value = 0;
+    musicGain.connect(ac.destination);
+    startAmbient();
+  }catch(e){}
+}
+function startAmbient(){
+  if(!ac || musicTimer) return;
+  const base = 220; let step = 0;
+  const playPad = () => {
+    if(!musicOn || ac.state==="closed") return;
+    const now = ac.currentTime;
+    const root = base * Math.pow(2, Math.floor(step/5)%3 * 0.5);
+    [0,3,5,8].forEach((deg,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      const f = root*Math.pow(2,deg/12);
+      o.type = i%2?"sine":"triangle";
+      o.frequency.value = f*(i===2?2:1);
+      g.gain.setValueAtTime(0,now);
+      g.gain.linearRampToValueAtTime(0.045/(i+1), now+.8);
+      g.gain.linearRampToValueAtTime(0, now+3.2);
+      o.connect(g).connect(musicGain);
+      o.start(now); o.stop(now+3.4);
+    });
+    step++;
+  };
+  musicGain.gain.linearRampToValueAtTime(0.9, ac.currentTime+2);
+  playPad();
+  musicTimer = setInterval(playPad, 2600);
+}
+function setMusicVolume(v){ if(ac&&musicGain) musicGain.gain.linearRampToValueAtTime(v, ac.currentTime+.5); }
+
+// ---- SFX ----
+function tone(f,d,type="sine",v=.2,slide=0,delay=0){
+  if(!sfxOn) return;
+  try{
+    initAudio();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+    o.type=type;o.frequency.setValueAtTime(f,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+const note=s=>261.63*Math.pow(2,s/12), pent=[0,2,4,7,9];
+const sfx={
+  place:n=>{const s=pent[n%5]+12*Math.floor(n/5%3);tone(note(s),.3,"triangle",.25);tone(note(s)/2,.2,"sine",.2)},
+  perfect:c=>{for(let i=0;i<Math.min(c,4)+1;i++)tone(note(pent[i%5]+19),.35,"sine",.14,0,i*.07)},
+  align:()=>{[0,4,7,12].forEach((s,i)=>tone(note(s+12),.3,"sine",.18,0,i*.08))},
+  cut:()=>tone(220,.18,"square",.1,-120),
+  over:()=>{[0,-3,-7,-12].forEach((s,i)=>tone(note(s),.4,"sawtooth",.18,-30,i*.17));tone(70,.6,"sine",.35,-30,.4)},
+  click:()=>tone(600,.08,"square",.08),
+  record:()=>{[0,4,7,12,16].forEach((s,i)=>tone(note(s+12),.35,"triangle",.2,0,i*.12))}
+};
+$("mute").onclick=()=>{
+  sfxOn=!sfxOn; musicOn=sfxOn;
+  setMusicVolume(musicOn?.9:0);
+  $("mute").textContent = sfxOn ? "🔊 Sound: On" : "🔇 Sound: Off";
+  sfx.click();
+};
+
+// ---- Game state ----
+const BH=CFG.blockHeight, DEP=CFG.depth;
+let state="menu", stack, cur, debris, fx, cam, camT, n, combo, perfectStreak, baseW, hue0, last;
+let stars=[], particles=[];
+function initStars(){
+  stars = [];
+  const count = 160;
+  for(let i=0;i<count;i++){
+    stars.push({
+      x: Math.random(),
+      y: Math.random()*.9,
+      r: Math.random()*1.8 + .3,
+      base: .3 + Math.random()*.7,
+      tw: Math.random()*Math.PI*2,
+      sp: .4 + Math.random()*2.2
+    });
+  }
+}
+initStars();
+
+let best=0; try{best=+localStorage.getItem("skytower_best")||0}catch(e){}
+$("best").textContent=best;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+function newBlock(){
+  const p=stack[stack.length-1];
+  const dir = n%2 ? 1 : -1;
+  const w = p.w;
+  cur = {w, dir:-dir, hue:(hue0 + n*9)%360, y:n*BH};
+  cur.x = dir>0 ? -w*.6 : W - w*.4;
+  cur.dir = dir>0 ? 1 : -1;
+}
+
+function start(){
+  initAudio();
+  if(ac && ac.state==="suspended") ac.resume();
+  baseW = CFG.baseWidth();
+  hue0 = rnd(0,360);
+  stack=[{x:(W-baseW)/2, w:baseW, hue:hue0}];
+  debris=[]; fx=[]; particles=[]; cam=0; camT=0; n=1; combo=0; perfectStreak=0;
+  state="play";
+  $("menu").style.display="none";
+  $("over").textContent=""; $("sub").textContent="";
+  $("score").textContent="0";
+  newBlock();
+  sfx.click();
+  last=performance.now();
+  requestAnimationFrame(loop);
+}
+$("play").onclick=e=>{e.stopPropagation();start()};
+
+function addParticles(x,y,color,count){
+  for(let i=0;i<count;i++){
+    const a = Math.random()*Math.PI*2, sp = rnd(60,260);
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-80,life:1,color,size:rnd(2,5)});
+  }
+}
+
+function alignTower(){
+  if(stack.length < 2) return;
+  const base = stack[0];
+  const center = base.x + base.w/2;
+  const targets = stack.map(b => ({x: center - b.w/2}));
+  stack.forEach((b,i)=>{
+    if(i===0) return;
+    fx.push({
+      type:"align",
+      x:b.x, fromX:b.x, toX:targets[i].x, w:b.w, y:i*BH, hue:b.hue, l:1
+    });
+    b.x = targets[i].x;
+  });
+}
+
+function place(){
+  const p=stack[stack.length-1];
+  const l=Math.max(cur.x,p.x), r=Math.min(cur.x+cur.w,p.x+p.w), ov=r-l;
+  if(ov<=0){
+    debris.push({x:cur.x,w:cur.w,y:n*BH,vy:0,hue:cur.hue,vr:cur.dir*.6,rot:0});
+    return end();
+  }
+  const off=cur.x-p.x;
+  let nb, perfect=false;
+  if(Math.abs(off)<CFG.perfectTolerance){
+    combo++;
+    perfectStreak++;
+    perfect=true;
+    nb={x:p.x, w:p.w, hue:cur.hue};
+    if(combo>=CFG.comboToGrow && nb.w<baseW){
+      const g=Math.min(CFG.growAmount, baseW-nb.w);
+      nb.x-=g/2; nb.w+=g;
+    }
+    sfx.perfect(combo);
+    fx.push({type:"ring", x:nb.x+nb.w/2, y:n*BH, r:nb.w*.4, l:1, w:nb.w});
+    addParticles(nb.x+nb.w/2, sy(n*BH)-BH/2, `hsl(${cur.hue},90%,65%)`, 18);
+    $("sub").textContent = combo>1 ? `✨ PERFECT ×${combo}` : "✨ PERFECT!";
+  } else {
+    combo=0;
+    perfectStreak=0;
+    nb={x:l, w:ov, hue:cur.hue};
+    const cx = off>0 ? r : cur.x, cw = cur.w - ov;
+    debris.push({x:cx, w:cw, y:n*BH, vy:0, hue:cur.hue, vr:off>0?.5:-.5, rot:0});
+    sfx.cut();
+    $("sub").textContent="";
+  }
+  stack.push(nb);
+  sfx.place(n);
+
+  if(perfect && perfectStreak >= CFG.perfectStreakForAlign){
+    perfectStreak = 0;
+    setTimeout(()=>{
+      alignTower();
+      sfx.align();
+      $("sub").textContent = "🎯 TOWER ALIGNED!";
+    }, 120);
+  }
+
+  n++;
+  camT = Math.max(0,(n-6)*BH);
+  $("score").textContent = n-1;
+  newBlock();
+}
+
+function end(){
+  state="over";
+  sfx.over();
+  setMusicVolume(0);
+  const sc=n-1;
+  let rec=false;
+  if(sc>best){ best=sc; rec=true; try{localStorage.setItem("skytower_best",best)}catch(e){} sfx.record(); }
+  $("best").textContent=best;
+  setTimeout(()=>{
+    $("over").textContent = `TOWER COLLAPSED — ${sc} FLOORS` + (rec?" 🏆 NEW RECORD!":"");
+    $("play").textContent="🔁 TRY AGAIN";
+    $("menu").style.display="flex";
+    setMusicVolume(.9);
+  }, 900);
+}
+
+function tap(){ if(state==="play") place(); }
+addEventListener("pointerdown",e=>{ if(e.target.closest("#menu")) return; tap(); });
+addEventListener("keydown",e=>{
+  if(e.code==="Space"){
+    e.preventDefault();
+    if(state==="menu"||(state==="over" && $("menu").style.display==="flex")) start();
+    else tap();
+  }
+});
+
+function update(dt){
+  cam += (camT-cam) * Math.min(1, dt*4);
+  if(state==="play"){
+    const sp = CFG.speed(n);
+    cur.x += cur.dir * sp * dt;
+    if(cur.x < -cur.w*.6){ cur.x=-cur.w*.6; cur.dir=1; }
+    if(cur.x > W-cur.w*.4){ cur.x=W-cur.w*.4; cur.dir=-1; }
+  }
+  debris.forEach(d=>{ d.vy+=1500*dt; d.y-=d.vy*dt; d.rot+=d.vr*dt; });
+  debris = debris.filter(d=> d.y > -200 + cam - H);
+  fx.forEach(f=>{ f.l-=dt*1.6; if(f.type==="ring") f.r+=dt*140; });
+  fx = fx.filter(f=>f.l>0);
+  particles.forEach(p=>{ p.vy+=600*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt*1.4; });
+  particles = particles.filter(p=>p.life>0);
+}
+
+const sy = wy => H - 90 - wy + cam;
+
+function block(x,y,w,hue){
+  const g=ctx.createLinearGradient(0,y,0,y+BH);
+  g.addColorStop(0,`hsl(${hue},85%,68%)`);
+  g.addColorStop(.5,`hsl(${hue},80%,56%)`);
+  g.addColorStop(1,`hsl(${hue},75%,42%)`);
+  ctx.fillStyle=g;
+  ctx.shadowColor=`hsla(${hue},90%,60%,.5)`; ctx.shadowBlur=14;
+  ctx.fillRect(x,y,w,BH);
+  ctx.shadowBlur=0;
+  const tg=ctx.createLinearGradient(x,y-DEP*.6,x,y);
+  tg.addColorStop(0,`hsl(${hue},90%,82%)`);
+  tg.addColorStop(1,`hsl(${hue},85%,70%)`);
+  ctx.fillStyle=tg;
+  ctx.beginPath();
+  ctx.moveTo(x,y); ctx.lineTo(x+DEP,y-DEP*.6);
+  ctx.lineTo(x+w+DEP,y-DEP*.6); ctx.lineTo(x+w,y);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle=`hsl(${hue},70%,32%)`;
+  ctx.beginPath();
+  ctx.moveTo(x+w,y); ctx.lineTo(x+w+DEP,y-DEP*.6);
+  ctx.lineTo(x+w+DEP,y+BH-DEP*.6); ctx.lineTo(x+w,y+BH);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.18)"; ctx.fillRect(x,y,w,2);
+  ctx.strokeStyle=`hsla(${hue},90%,85%,.35)`; ctx.lineWidth=1;
+  ctx.strokeRect(x+.5,y+.5,w-1,BH-1);
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // ===== Deep space background =====
+  const t=Math.min(1,(n+cam/BH)/70);
+  const skyG = ctx.createLinearGradient(0,0,0,H);
+  skyG.addColorStop(0, "#05030f");
+  skyG.addColorStop(.4, `hsl(${250+t*20},60%,${6+t*6}%)`);
+  skyG.addColorStop(1, `hsl(${280+t*10},55%,${4+t*3}%)`);
+  ctx.fillStyle=skyG; ctx.fillRect(0,0,W,H);
+
+  // Nebula hints
+  const neb1 = ctx.createRadialGradient(W*.3, H*.4, 0, W*.3, H*.4, W*.7);
+  neb1.addColorStop(0, `rgba(90,60,180,${.12+t*.05})`);
+  neb1.addColorStop(1, "rgba(90,60,180,0)");
+  ctx.fillStyle=neb1; ctx.fillRect(0,0,W,H);
+  const neb2 = ctx.createRadialGradient(W*.85, H*.7, 0, W*.85, H*.7, W*.6);
+  neb2.addColorStop(0, `rgba(180,40,120,${.08+t*.04})`);
+  neb2.addColorStop(1, "rgba(180,40,120,0)");
+  ctx.fillStyle=neb2; ctx.fillRect(0,0,W,H);
+
+  // ===== Twinkling stars =====
+  const now = performance.now()/1000;
+  const camOff = cam * .15;
+  stars.forEach(s=>{
+    const tw = .35 + .65 * (0.5 + 0.5*Math.sin(now*s.sp + s.tw));
+    const y = (s.y * H + camOff) % H;
+    ctx.globalAlpha = s.base * tw;
+    ctx.fillStyle = s.r > 1.4 ? "#dff2ff" : "#ffffff";
+    ctx.beginPath();
+    ctx.arc(s.x*W, y, s.r, 0, 6.28);
+    ctx.fill();
+    if(s.r > 1.5){
+      ctx.globalAlpha = s.base * tw * .4;
+      ctx.beginPath();
+      ctx.arc(s.x*W, y, s.r*3, 0, 6.28);
+      ctx.fill();
+    }
+  });
+  ctx.globalAlpha = 1;
+
+  // ===== Glowing moon (moved down to center of screen, fully visible) =====
+  const moonX = W * 0.5;
+  const moonY = H * 0.5 + (cam * .04) % 40;
+  const moonR = 28;
+  // outer glow
+  const mg = ctx.createRadialGradient(moonX, moonY, moonR*.5, moonX, moonY, moonR*4.5);
+  mg.addColorStop(0, "rgba(220,235,255,.4)");
+  mg.addColorStop(.4, "rgba(180,210,255,.16)");
+  mg.addColorStop(1, "rgba(180,210,255,0)");
+  ctx.fillStyle = mg;
+  ctx.beginPath(); ctx.arc(moonX, moonY, moonR*4.5, 0, 6.28); ctx.fill();
+  // moon body
+  const mb = ctx.createRadialGradient(moonX-7, moonY-7, 4, moonX, moonY, moonR);
+  mb.addColorStop(0, "#ffffff");
+  mb.addColorStop(.6, "#e8eeff");
+  mb.addColorStop(1, "#b8c8ee");
+  ctx.fillStyle = mb;
+  ctx.beginPath(); ctx.arc(moonX, moonY, moonR, 0, 6.28); ctx.fill();
+  // craters
+  ctx.fillStyle = "rgba(160,180,220,.35)";
+  ctx.beginPath(); ctx.arc(moonX-9, moonY-5, 5.5, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(moonX+8, moonY+7, 4.5, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(moonX-4, moonY+10, 3.5, 0, 6.28); ctx.fill();
+
+  // ===== Ground =====
+  const gy = sy(0)+BH;
+  if(gy < H){
+    const gg = ctx.createLinearGradient(0,gy,0,H);
+    gg.addColorStop(0,"#100a28"); gg.addColorStop(1,"#05040f");
+    ctx.fillStyle=gg; ctx.fillRect(0,gy,W,H-gy);
+    ctx.fillStyle=`hsla(${hue0||200},90%,60%,.6)`; ctx.fillRect(0,gy,W,2);
+  }
+
+  // ===== Stack =====
+  stack.forEach((b,i)=>{
+    const y = sy(i*BH)-BH;
+    if(y>-BH && y<H+BH) block(b.x,y,b.w,b.hue);
+  });
+  if(state==="play") block(cur.x, sy(n*BH)-BH, cur.w, cur.hue);
+
+  // ===== Debris =====
+  debris.forEach(d=>{
+    ctx.save();
+    ctx.translate(d.x+d.w/2, sy(d.y)-BH/2);
+    ctx.rotate(d.rot);
+    ctx.translate(-d.w/2,-BH/2);
+    ctx.globalAlpha=.92;
+    block(0,0,d.w,d.hue);
+    ctx.restore();
+  });
+  ctx.globalAlpha=1;
+
+  // ===== FX =====
+  fx.forEach(f=>{
+    if(f.type==="ring"){
+      ctx.strokeStyle=`rgba(255,240,180,${f.l})`;
+      ctx.lineWidth=3;
+      ctx.shadowColor="#ffd54a"; ctx.shadowBlur=18;
+      ctx.beginPath();
+      ctx.ellipse(f.x+DEP/2, sy(f.y)-BH, f.w/2+f.r*.3, 8+f.r*.12, 0,0,6.28);
+      ctx.stroke();
+      ctx.shadowBlur=0;
+    } else if(f.type==="align"){
+      ctx.strokeStyle=`rgba(74,216,255,${f.l})`;
+      ctx.lineWidth=2;
+      ctx.shadowColor="#4ad8ff"; ctx.shadowBlur=16;
+      ctx.beginPath();
+      const yy = sy(f.y)-BH+BH/2;
+      ctx.moveTo(0, yy);
+      ctx.lineTo(W, yy);
+      ctx.stroke();
+      ctx.shadowBlur=0;
+    }
+  });
+
+  // ===== Particles =====
+  particles.forEach(p=>{
+    ctx.globalAlpha = Math.max(0,p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,6.28); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+}
+
+function loop(tm){
+  const dt=Math.min(.05,(tm-last)/1000); last=tm;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+}
+
+// initial menu scene
+stack=[{x:(W-200)/2,w:200,hue:200},{x:(W-170)/2,w:170,hue:215},{x:(W-140)/2,w:140,hue:230}];
+debris=[]; fx=[]; particles=[]; cam=0; camT=0; n=3;
+cur={x:0,w:0,dir:1,hue:0};
+last=performance.now();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
